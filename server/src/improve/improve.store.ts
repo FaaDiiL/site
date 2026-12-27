@@ -1,6 +1,6 @@
 import { Injectable, OnModuleInit } from '@nestjs/common'
 import { randomUUID } from 'node:crypto'
-import { mkdir, readFile, writeFile, appendFile } from 'node:fs/promises'
+import { access, mkdir, readFile, writeFile, appendFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { ImproveSuggestion } from './improve.types'
 
@@ -30,8 +30,17 @@ export class ImproveStore implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     await mkdir(this.dataDir, { recursive: true, mode: 0o700 })
-    await writeFile(this.dataFile, '[]', { flag: 'a', mode: 0o600 })
-    await writeFile(this.logFile, '', { flag: 'a', mode: 0o600 })
+    await this.ensureFile(this.dataFile, '[]')
+    await this.ensureFile(this.logFile, '')
+  }
+
+  /** Skapa filen endast om den saknas; appendar aldrig till befintlig fil. */
+  private async ensureFile(file: string, content: string): Promise<void> {
+    try {
+      await access(file)
+    } catch {
+      await writeFile(file, content, { flag: 'wx', mode: 0o600 })
+    }
   }
 
   async load(): Promise<ImproveSuggestion[]> {

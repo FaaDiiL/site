@@ -182,6 +182,31 @@ describe('ImproveService (avduplicering av self-review-förslag)', () => {
     expect(line.length).toBeLessThanOrEqual(200)
   })
 
+  it('begränsar antalet lagrade poster och loggar trimmade förslag', async () => {
+    const capped = new ImproveService(store as unknown as ImproveStore)
+    Object.defineProperty(capped, 'maxSuggestions', { value: 2 })
+    data.push(
+      makeSuggestion({
+        id: 'old-1',
+        lastSeenAt: new Date(Date.now() - 5 * DAY).toISOString(),
+      }),
+      makeSuggestion({
+        id: 'old-2',
+        lastSeenAt: new Date(Date.now() - 2 * DAY).toISOString(),
+      }),
+    )
+    const results = await capped.submit([
+      { category: 'lesson', text: 'Lås GitHub Actions på commit-hash' },
+    ])
+    expect(results[0].action).toBe('shown')
+    // Äldsta posten gallras bort: lagrat antal hålls vid gränsen.
+    expect(data).toHaveLength(2)
+    expect(data.map((s) => s.id)).toEqual(['old-2', 'new-id-1'])
+    expect(store.appendLog).toHaveBeenCalledWith(
+      expect.stringContaining('trimmed old-1'),
+    )
+  })
+
   it('kastar NotFoundException vid reject på okänt id (404, inte 500)', async () => {
     await expect(service.reject('finns-inte')).rejects.toBeInstanceOf(
       NotFoundException,

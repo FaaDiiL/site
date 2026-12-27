@@ -34,6 +34,14 @@ export class ImproveService {
    * inte. Kör mot verkligt material en tid innan sätts till false.
    */
   private readonly dryRun = process.env.IMPROVE_DRY_RUN === 'true'
+  /**
+   * Övre gräns för lagrade poster: POST /api/improve är öppet, så filen
+   * annars kan växa obegränsat (gallring per ålder tar inte bort nyckliga
+   * poster). Äldsta förslag trimmas bort när gränsen överskrids.
+   */
+  private readonly maxSuggestions = Number(
+    process.env.IMPROVE_MAX_SUGGESTIONS ?? '500',
+  )
 
   constructor(private readonly store: ImproveStore) {}
 
@@ -147,6 +155,24 @@ export class ImproveService {
       }
       existing.push(suggestion)
       results.push({ action: 'shown', suggestion })
+    }
+
+    // Begränsa det lagrade antalet: släpp innytt förslag men håll filen
+    // ändlig genom att gallra bort äldsta (minsta lastSeenAt) poster.
+    if (existing.length > this.maxSuggestions) {
+      const overflow = existing.length - this.maxSuggestions
+      const removed = [...existing]
+        .sort((a, b) => a.lastSeenAt.localeCompare(b.lastSeenAt))
+        .slice(0, overflow)
+        .map((s) => s.id)
+      const kept = existing.filter((s) => !removed.includes(s.id))
+      for (const id of removed) {
+        await this.store.appendLog(
+          `${now} trimmed ${id}: för många lagrade förslag (max ${this.maxSuggestions})`,
+        )
+      }
+      existing.length = 0
+      existing.push(...kept)
     }
 
     await this.store.save(existing)

@@ -60,6 +60,9 @@ next-env.d.ts
 # turbo
 .turbo
 
+# Self-review (improve) data: förslag och merge-logg, aldrig i git
+.improve
+
 # temp directory
 .temp
 .tmp
