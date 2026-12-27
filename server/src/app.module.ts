@@ -6,6 +6,7 @@ import { ServeStaticModule } from '@nestjs/serve-static'
 import { AppController } from './app.controller'
 import { AppService } from './app.service'
 import { ContactModule } from './contact/contact.module'
+import { ImproveModule } from './improve/improve.module'
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { ContactModule } from './contact/contact.module'
       exclude: ['/api/{*path}'],
     }),
     ContactModule,
+    ImproveModule,
   ],
   controllers: [AppController],
   providers: [AppService],
