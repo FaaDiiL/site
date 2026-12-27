@@ -1,0 +1,20 @@
+# Local development only. Used by compose.yaml; production deploys to Heroku.
+FROM node:24-slim
+
+RUN npm install -g pnpm@11.22.0
+
+# Dependencies are installed at build time. Without this, `pnpm run` reinstalls
+# on every start, since frontend/ and server/ have their own pnpm-workspace.yaml
+ENV PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false
+
+WORKDIR /app
+RUN chown node:node /app
+USER node
+
+# Manifests first, so dependencies are only reinstalled when they change
+COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY --chown=node:node frontend/package.json frontend/
+COPY --chown=node:node server/package.json server/
+RUN pnpm install --frozen-lockfile
+
+COPY --chown=node:node . .
