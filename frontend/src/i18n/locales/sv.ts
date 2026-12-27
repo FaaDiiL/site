@@ -129,6 +129,13 @@ export default {
   footer: {
     rights: 'Alla rättigheter förbehållna.',
   },
+  improve: {
+    title: 'Förslag från self-review',
+    ai_label: 'Genererad av self-reviewer-AI',
+    recurrence: 'Återkommer {count} ggr, senast {date}',
+    empty: 'Inga förslag just nu.',
+    error: 'Kunde inte ladda förslagen.',
+  },
   accessibility: {
     theme_toggle: 'Växla tema',
     lang_toggle: 'Byt språk till engelska',

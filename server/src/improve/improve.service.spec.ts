@@ -1,5 +1,6 @@
 import { ImproveService } from './improve.service'
 import { ImproveStore } from './improve.store'
+import { NotFoundException } from '@nestjs/common'
 import type { ImproveSuggestion } from './improve.types'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -179,6 +180,12 @@ describe('ImproveService (avduplicering av self-review-förslag)', () => {
     expect(line).toContain('[tal]')
     expect(line).not.toContain('example.com')
     expect(line.length).toBeLessThanOrEqual(200)
+  })
+
+  it('kastar NotFoundException vid reject på okänt id (404, inte 500)', async () => {
+    await expect(service.reject('finns-inte')).rejects.toBeInstanceOf(
+      NotFoundException,
+    )
   })
 
   it('listVisible döljer avvisade oavsett ålder', async () => {

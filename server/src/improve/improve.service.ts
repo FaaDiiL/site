@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common'
+import { Injectable, NotFoundException } from '@nestjs/common'
 import { ImproveStore } from './improve.store'
 import type {
   ImproveSuggestion,
@@ -157,7 +157,7 @@ export class ImproveService {
   async reject(id: string): Promise<ImproveSuggestion> {
     const all = await this.store.load()
     const found = all.find((s) => s.id === id)
-    if (!found) throw new Error(`Suggestion ${id} not found`)
+    if (!found) throw new NotFoundException(`Suggestion ${id} not found`)
     found.status = 'rejected'
     found.rejectedAt = new Date().toISOString()
     await this.store.save(all)

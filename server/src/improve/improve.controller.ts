@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   Param,
   Post,
@@ -34,22 +35,30 @@ export class ImproveController {
   constructor(private readonly improveService: ImproveService) {}
 
   /**
-   * Förslag som ska visas ägaren. Varje förslag bär source: 'ai' så att
-   * mottagaren (UI eller export) alltid kan se att texten är AI-gjord,
-   * även efter sammanslagning med återkomster.
+   * Maskinläsbar AI-märkning (art. 50): header och payload-metadata anger
+   * att svaret innehåller AI-genererad text, så externa läsare kan se det
+   * utan att läsa kroppen.
    */
   @Get()
-  async list(): Promise<ImproveSuggestion[]> {
-    return this.improveService.listVisible()
+  @Header('X-AI-Generated', 'true')
+  async list(): Promise<{ source: 'ai'; suggestions: ImproveSuggestion[] }> {
+    return {
+      source: 'ai',
+      suggestions: await this.improveService.listVisible(),
+    }
   }
 
   /** Kör self-review-flödet med nya förslag; dedupliceras internt. */
   @Post()
   @HttpCode(200)
+  @Header('X-AI-Generated', 'true')
   async submit(
     @Body() dto: SubmitImproveDto,
-  ): Promise<ImproveSubmitResult[]> {
-    return this.improveService.submit(dto.suggestions)
+  ): Promise<{ source: 'ai'; results: ImproveSubmitResult[] }> {
+    return {
+      source: 'ai',
+      results: await this.improveService.submit(dto.suggestions),
+    }
   }
 
   @Post(':id/reject')

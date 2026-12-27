@@ -11,6 +11,7 @@ import ProjectsSection from '@/components/sections/ProjectsSection.vue'
 import CertificationsSection from '@/components/sections/CertificationsSection.vue'
 import RecommendationsSection from '@/components/sections/RecommendationsSection.vue'
 import ContactSection from '@/components/sections/ContactSection.vue'
+import ImproveSuggestions from '@/components/sections/ImproveSuggestions.vue'
 
 useReveal()
 
@@ -30,5 +31,6 @@ onMounted(() => {
     <CertificationsSection />
     <RecommendationsSection />
     <ContactSection />
+    <ImproveSuggestions />
   </main>
 </template>
