@@ -1,0 +1,66 @@
+# Local development environment: docker compose up --build
+name: alfarhan-site
+
+services:
+  frontend:
+    image: alfarhan-site-dev
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    working_dir: /app/frontend
+    command: pnpm run dev --host 0.0.0.0 --port 5173 --strictPort
+    init: true
+    environment:
+      # Called from the browser, so this is the host port, not the service name
+      VITE_API_URL: http://localhost:${API_PORT:-3001}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
+    volumes:
+      - ./frontend/src:/app/frontend/src
+      - ./frontend/public:/app/frontend/public
+    depends_on:
+      server:
+        condition: service_healthy
+
+  server:
+    image: alfarhan-site-dev
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    working_dir: /app/server
+    command: pnpm run start:dev
+    init: true
+    environment:
+      PORT: 3000
+      FRONTEND_URL: http://localhost:${FRONTEND_PORT:-5173}
+      MONGODB_URI: mongodb://mongo:27017
+      MONGODB_DB: site
+    ports:
+      - "127.0.0.1:${API_PORT:-3001}:3000"
+    volumes:
+      - ./server/src:/app/server/src
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  mongo:
+    image: mongo:8
+    ports:
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  mongo-data:
